@@ -10,6 +10,7 @@ import { downloadFile } from './browser';
 import { SUPPORTED_VERSION_LINE_PATTERN } from './constants';
 import { fetchGitRelease, resolveGitAsset } from './git';
 import { signApk } from './sign';
+import { resolveUptodownApk } from './uptodown';
 import { assertSuccess, resolveJavaCommand, runCommand } from './utils';
 
 import type { AppTarget } from './apkmirror';
@@ -127,11 +128,34 @@ function finalizeDownloadedApk(ctx: BuildContext, resolvedDownloadUrl: string, t
   return apkPath;
 }
 
-async function downloadApk(ctx: BuildContext, targetVersion: string): Promise<{ apkPath: string; version: string }> {
-  const { appName, packageName, appConfig, workDir } = ctx;
+type ApkResolver = (packageName: string, appTarget: AppTarget, version: string) => Promise<{ url: string; version: string }>;
 
-  console.log(`[${appName}] Resolving APK from APKMirror...`);
-  const { url, version } = await resolveApkmirrorApk(packageName, appConfig, targetVersion);
+const APK_PROVIDERS: ReadonlyArray<{ readonly name: string; readonly resolve: ApkResolver }> = [
+  { name: 'APKMirror', resolve: resolveApkmirrorApk },
+  { name: 'Uptodown', resolve: resolveUptodownApk },
+];
+
+async function resolveApk(ctx: BuildContext, targetVersion: string): Promise<{ url: string; version: string }> {
+  const { appName, packageName, appConfig } = ctx;
+
+  let lastError: unknown;
+  for (const provider of APK_PROVIDERS) {
+    try {
+      console.log(`[${appName}] Resolving APK from ${provider.name}...`);
+      return await provider.resolve(packageName, appConfig, targetVersion);
+    } catch (error) {
+      lastError = error;
+      console.warn(`[${appName}] ${provider.name} could not provide the APK: ${(error as Error).message}`);
+    }
+  }
+
+  throw lastError;
+}
+
+async function downloadApk(ctx: BuildContext, targetVersion: string): Promise<{ apkPath: string; version: string }> {
+  const { appName, workDir } = ctx;
+
+  const { url, version } = await resolveApk(ctx, targetVersion);
 
   console.log(`[${appName}] Downloading APK...`);
   const tempPath = join(workDir, `${appName}-apk.tmp`);

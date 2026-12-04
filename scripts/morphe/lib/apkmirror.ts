@@ -109,11 +109,11 @@ async function searchApkmirror(packageName: string, version?: string): Promise<A
 
   if (version) {
     const exactMatch = results.find((r) => r.version === version);
-    if (exactMatch) {
-      console.log(`Found exact version match: ${exactMatch.title}`);
-      return exactMatch;
-    }
-    console.warn(`Exact version ${version} not found, using most recent result`);
+    // A requested version that is missing must fail loudly. Falling back to the most recent
+    // release here silently ships an APK the patches do not support.
+    if (!exactMatch) throw new Error(`Version ${version} not found on APKMirror for ${packageName}`);
+    console.log(`Found exact version match: ${exactMatch.title}`);
+    return exactMatch;
   }
 
   console.log(`Using most recent result: ${results[0].title}`);

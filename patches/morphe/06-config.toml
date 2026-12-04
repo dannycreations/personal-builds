@@ -1,0 +1,12 @@
+cli-source = "github:MorpheApp/morphe-desktop"
+cli-version = "dev"
+patches-source = "github:hxreborn/morphe-patches"
+patches-version = "dev"
+
+[TeraBox]
+package-name = "com.dubox.drive"
+arch = "arm64-v8a"
+
+[Proton-VPN]
+package-name = "ch.protonvpn.android"
+arch = "arm64-v8a"
