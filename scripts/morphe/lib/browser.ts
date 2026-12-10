@@ -226,23 +226,33 @@ export async function fetchPage(url: string, waitSelector?: string, referer?: st
   throw new Error(`Page failed after ${MAX_RETRIES} retries for ${url}`);
 }
 
-async function downloadViaBrowser(url: string, dest: string): Promise<string> {
+export async function resolveDownloadUrlViaBrowser(url: string, clickSelector?: string): Promise<string> {
   const instance = await getBrowser();
   const context = await instance.newContext({ acceptDownloads: true });
   const page = await context.newPage();
 
-  let downloadUrl: string;
   try {
     const pending = page.waitForEvent('download', { timeout: DOWNLOAD_EVENT_TIMEOUT_MS });
     // A challenge page answers the navigation, so a rejection here is expected, not fatal.
     await page.goto(url, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
     await clearCloudflareChallenge(page);
 
+    // Some hosts (Uptodown) gate the file behind a button that renders a Turnstile widget and
+    // only then triggers the download, so click it and let the page settle on its own.
+    if (clickSelector) {
+      await page.waitForSelector(clickSelector, { timeout: SELECTOR_WAIT_TIMEOUT_MS });
+      await page.click(clickSelector);
+    }
+
     const download = await pending;
-    downloadUrl = download.url();
+    return download.url();
   } finally {
     await context.close().catch(() => undefined);
   }
+}
+
+async function downloadViaBrowser(url: string, dest: string): Promise<string> {
+  const downloadUrl = await resolveDownloadUrlViaBrowser(url);
 
   // Playwright's saveAs stalls on APKMirror's R2-hosted files, so stream the resolved URL directly.
   const res = await trackedFetch(downloadUrl);

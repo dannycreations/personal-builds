@@ -1,0 +1,8 @@
+cli-source = "github:MorpheApp/morphe-desktop"
+cli-version = "dev"
+patches-source = "github:hxreborn/morphe-patches"
+patches-version = "dev"
+
+[Proton-VPN]
+package-name = "ch.protonvpn.android"
+arch = "arm64-v8a"

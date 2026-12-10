@@ -1,6 +1,6 @@
 cli-source = "github:MorpheApp/morphe-desktop"
 cli-version = "dev"
-patches-source = "github:VenusIsJaded/Venus-Patches"
+patches-source = "github:Kevz-ozz/Bettercord-Patches"
 patches-version = "dev"
 
 [Discord]
