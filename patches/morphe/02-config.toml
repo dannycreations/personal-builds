@@ -1,4 +1,4 @@
-cli-source = "github:MorpheApp/morphe-desktop"
+cli-source = "github:github.com/Reseam/reseam"
 cli-version = "dev"
 patches-source = "github:anddea/revanced-patches"
 patches-version = "dev"

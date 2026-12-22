@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { downloadFile } from './browser';
 import { resolveJavaCommand, runCommand } from './utils';
 
-const KEYSTORE_PATH = join(import.meta.dir, '..', 'ks-p12.keystore');
-const KEYSTORE_PASSWORD = '123456789';
+export const KEYSTORE_PATH = join(import.meta.dir, '..', 'ks-p12.keystore');
+export const KEYSTORE_PASSWORD = '123456789';
 const KEYSTORE_ALIAS = 'jhc';
 
 const APKSIGNER_URL = 'https://raw.githubusercontent.com/j-hc/revanced-magisk-module/main/bin/apksigner.jar';

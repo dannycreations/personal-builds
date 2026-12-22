@@ -28,7 +28,10 @@ interface GitlabReleaseResponse {
 
 function parseRepo(repo: string): { provider: 'github' | 'gitlab'; path: string } {
   const match = repo.match(/^(github|gitlab):(.+)$/);
-  return match ? { provider: match[1] as 'github' | 'gitlab', path: match[2] } : { provider: 'github', path: repo };
+  const provider = match ? (match[1] as 'github' | 'gitlab') : 'github';
+  let path = match ? match[2] : repo;
+  path = path.replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/^github\.com\//i, '');
+  return { provider, path };
 }
 
 async function fetchApiJson<T>(provider: string, url: string, headers: Record<string, string>): Promise<T> {

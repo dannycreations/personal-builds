@@ -1,6 +1,7 @@
 import 'dotenv/config';
 
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parse } from 'toml';
 
 import { closeBrowser } from './lib/browser';
@@ -20,9 +21,14 @@ interface MorpheConfig {
 
 async function main(): Promise<void> {
   try {
-    const configPath = process.argv[2];
+    const args = process.argv.slice(2);
+    const configPath = args.find((arg) => !arg.startsWith('--'));
+    const apkFlagIndex = args.findIndex((arg) => arg === '--apk');
+    const offlineApk = apkFlagIndex >= 0 ? args[apkFlagIndex + 1] : args.find((arg) => arg.startsWith('--apk='))?.slice('--apk='.length);
+    const offlineApkAbsolute = offlineApk ? resolve(offlineApk) : undefined;
+
     if (!configPath) {
-      throw new Error('Usage: bun run scripts/morphe/main.ts <config.toml>');
+      throw new Error('Usage: bun run scripts/morphe/main.ts <config.toml> [--apk <path>]');
     }
 
     const config = parse(readFileSync(configPath, 'utf-8')) as MorpheConfig;
@@ -38,6 +44,7 @@ async function main(): Promise<void> {
       cliVersion: config['cli-version'],
       patchesSource: config['patches-source'],
       patchesVersion: config['patches-version'],
+      offlineApk: offlineApkAbsolute,
     };
 
     for (const appName of appNames) {
