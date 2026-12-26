@@ -122,7 +122,7 @@ async function searchApkmirror(packageName: string, version?: string): Promise<A
 
 async function findVariantDownloadPage(releaseUrl: string, appTarget: AppTarget): Promise<string> {
   await sleep(RELEASE_PAGE_FETCH_DELAY_MS);
-  const $ = await fetchAndLoad('Fetching release page', releaseUrl);
+  const $ = await fetchAndLoad('Fetching release page', releaseUrl, '.table-row');
   const criteria = normalizeTarget(appTarget);
 
   for (const row of $('.table-row').toArray()) {

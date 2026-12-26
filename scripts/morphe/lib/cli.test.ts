@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { buildPatchArgs } from './cli';
+import { buildPatchArgs, getReseamCliTarget } from './cli';
 
 import type { BuildContext } from './cli';
 
@@ -19,6 +19,28 @@ function createContext(): BuildContext {
     tempDir: 'tmp/reddit/temp',
   };
 }
+
+describe('getReseamCliTarget', () => {
+  it('selects the Windows build on win32', () => {
+    const target = getReseamCliTarget('win32');
+
+    expect(target.fileName).toBe('reseam-windows-x64.exe');
+    expect(target.assetPattern.test('reseam-windows-x64.exe')).toBe(true);
+    expect(target.assetPattern.test('reseam-linux-x64')).toBe(false);
+  });
+
+  it('selects the Linux build on linux', () => {
+    const target = getReseamCliTarget('linux');
+
+    expect(target.fileName).toBe('reseam-linux-x64');
+    expect(target.assetPattern.test('reseam-linux-x64')).toBe(true);
+    expect(target.assetPattern.test('reseam-windows-x64.exe')).toBe(false);
+  });
+
+  it('rejects platforms without a Reseam build', () => {
+    expect(() => getReseamCliTarget('darwin')).toThrow(/no build for darwin/);
+  });
+});
 
 describe('buildPatchArgs', () => {
   it('patches the input apk into the requested output path', () => {

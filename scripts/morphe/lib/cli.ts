@@ -19,6 +19,24 @@ const TEMP_DIR = join(process.cwd(), '.temp');
 const UNSPLIT_ARCHS = new Set(['all', 'both']);
 const KNOWN_APK_EXTENSIONS = ['apkm', 'xapk', 'apks'] as const;
 
+export interface CliTarget {
+  readonly fileName: string;
+  readonly assetPattern: RegExp;
+}
+
+const RESEAM_CLI_TARGETS: Partial<Record<NodeJS.Platform, CliTarget>> = {
+  win32: { fileName: 'reseam-windows-x64.exe', assetPattern: /^reseam-windows-x64\.exe$/i },
+  linux: { fileName: 'reseam-linux-x64', assetPattern: /^reseam-linux-x64$/i },
+};
+
+export function getReseamCliTarget(platform: NodeJS.Platform = process.platform): CliTarget {
+  const target = RESEAM_CLI_TARGETS[platform];
+  if (!target) {
+    throw new Error(`Reseam CLI has no build for ${platform}. Supported platforms: ${Object.keys(RESEAM_CLI_TARGETS).join(', ')}.`);
+  }
+  return target;
+}
+
 export interface AppConfig extends AppTarget {
   readonly 'package-name': string;
   readonly 'patcher-args'?: string;
@@ -339,12 +357,12 @@ export async function buildApp(appName: string, appConfig: AppConfig, options: M
   console.log(`\n[${appName}] Starting build...`);
 
   const cliKind = options.cliSource.toLowerCase().includes('reseam') ? 'reseam' : 'morphe';
-  const cliFileName = process.platform === 'win32' ? 'reseam.exe' : 'reseam';
-  const cliPath = join(TEMP_DIR, cliKind === 'reseam' ? cliFileName : 'morphe.jar');
+  const cliTarget = cliKind === 'reseam' ? getReseamCliTarget() : { fileName: 'morphe.jar', assetPattern: /^morphe-desktop-.*-all\.jar$/i };
+  const cliPath = join(TEMP_DIR, cliTarget.fileName);
   await fetchReleaseAsset({
     source: options.cliSource,
     version: options.cliVersion,
-    assetPattern: cliKind === 'reseam' ? /^reseam-.*x64(\.exe)?$/i : /^morphe-desktop-.*-all\.jar$/i,
+    assetPattern: cliTarget.assetPattern,
     dest: cliPath,
     label: `[${appName}] CLI:`,
   });
